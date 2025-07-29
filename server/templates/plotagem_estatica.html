@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plotagem</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Estilos mantidos iguais */
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <a href="/dashboard">Dashboard</a>
+        <a href="/plotagem">Plotagem</a>
+    </div>
+
+    <!-- Conteúdo principal -->
+    <div class="content">
+        <!-- Controles de seleção -->
+        <div class="controls">
+            <label for="eixoX">Eixo X:</label>
+            <select id="eixoX">
+                <option value="timestamp">Tempo</option>
+                <option value="velocidade">Velocidade</option>
+                <option value="rpm">RPM</option>
+                <option value="temperatura">Temperatura</option>
+            </select>
+
+            <label for="eixoY">Eixo Y:</label>
+            <select id="eixoY">
+                <option value="velocidade">Velocidade</option>
+                <option value="rpm">RPM</option>
+                <option value="temperatura">Temperatura</option>
+            </select>
+
+            <label for="inicio">Tempo de Início:</label>
+            <select id="inicio"></select>
+
+            <label for="fim">Tempo de Fim:</label>
+            <select id="fim"></select>
+
+            <button onclick="atualizarGrafico()">Atualizar Gráfico</button>
+            <button onclick="carregarTempos()">Atualizar Tempos</button>
+        </div>
+
+        <!-- Gráfico -->
+        <div class="graph-container">
+            <h2>Gráfico Dinâmico</h2>
+            <canvas id="graficoDinamico"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const ctxDinamico = document.getElementById('graficoDinamico').getContext('2d');
+        const chartDinamico = new Chart(ctxDinamico, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Dados',
+                    data: [],
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    x: {
+                        type: 'linear',
+                        position: 'bottom'
+                    },
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Função para carregar os tempos disponíveis
+        async function carregarTempos() {
+            try {
+                const response = await fetch('/api/tempos');
+                const tempos = await response.json();
+                console.log("Tempos disponíveis:", tempos);
+
+                const inicioSelect = document.getElementById('inicio');
+                const fimSelect = document.getElementById('fim');
+
+                // Limpa os selects
+                inicioSelect.innerHTML = '';
+                fimSelect.innerHTML = '';
+
+                // Preenche os selects com os tempos disponíveis
+                tempos.forEach(tempo => {
+                    const optionInicio = document.createElement('option');
+                    optionInicio.value = tempo;
+                    optionInicio.text = tempo;
+                    inicioSelect.appendChild(optionInicio);
+
+                    const optionFim = document.createElement('option');
+                    optionFim.value = tempo;
+                    optionFim.text = tempo;
+                    fimSelect.appendChild(optionFim);
+                });
+
+                // Define os valores iniciais
+                if (tempos.length > 0) {
+                    inicioSelect.value = tempos[0];
+                    fimSelect.value = tempos[tempos.length - 1];
+                }
+            } catch (error) {
+                console.error("Erro ao carregar tempos:", error);
+            }
+        }
+
+        // Função para atualizar o gráfico com base nas seleções
+        async function atualizarGrafico() {
+            try {
+                const eixoX = document.getElementById('eixoX').value;
+                const eixoY = document.getElementById('eixoY').value;
+                const inicio = document.getElementById('inicio').value;
+                const fim = document.getElementById('fim').value;
+
+                console.log("Parâmetros:", { eixoX, eixoY, inicio, fim });
+
+                // Busca os dados do backend
+                const response = await fetch(`/api/data?inicio=${inicio}&fim=${fim}`);
+                const data = await response.json();
+                console.log("Dados recebidos:", data);
+
+                // Verifica se há dados
+                if (data.length === 0) {
+                    console.log("Nenhum dado encontrado no intervalo selecionado.");
+                    return;
+                }
+
+                // Filtra os dados com base no eixo X e Y selecionados
+                const labels = data.map(entry => entry[eixoX]);
+                const valores = data.map(entry => entry[eixoY]);
+
+                console.log("Labels:", labels);
+                console.log("Valores:", valores);
+
+                // Atualiza o gráfico
+                chartDinamico.data.labels = labels;
+                chartDinamico.data.datasets[0].data = valores;
+                chartDinamico.data.datasets[0].label = eixoY;
+                chartDinamico.update();
+            } catch (error) {
+                console.error("Erro ao atualizar gráfico:", error);
+            }
+        }
+
+        // Carrega os tempos disponíveis ao abrir a página
+        carregarTempos();
+    </script>
+</body>
+</html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Telemetria em Tempo Real</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: #2d2d2d;
+            min-height: 100vh;
+            padding: 20px;
+            box-shadow: 2px 0 15px rgba(0, 0, 0, 0.3);
+            box-sizing: border-box;
+        }
+
+        .sidebar h3 {
+            color: #fff;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        .sidebar a {
+            color: #fff;
+            text-decoration: none;
+            display: block;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar a:hover {
+            background-color: #444;
+            border-left: 3px solid #FFD700;
+            transform: translateX(5px);
+        }
+
+        .content {
+            flex-grow: 1;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            margin: 10px 0;
+        }
+
+        .data-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .data-card {
+            background: #2c2c2c;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 2px solid #FFD700;
+            cursor: pointer;
+            position: relative;
+            text-decoration: none;
+            color: #fff;
+        }
+
+        .data-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(255, 215, 0, 0.3);
+            border-color: #FFC107;
+        }
+
+        .data-card.velocidade {
+            border-color: #FFD700;
+        }
+
+        .data-card.rpm {
+            border-color: #FFD700;
+        }
+
+        .data-card.temperatura {
+            border-color: #FFD700;
+        }
+
+        .data-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .data-card.velocidade .data-icon {
+            color: #FFD700;
+        }
+
+        .data-card.rpm .data-icon {
+            color: #FFD700;
+        }
+
+        .data-card.temperatura .data-icon {
+            color: #FFD700;
+        }
+
+        .data-label {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #ccc;
+        }
+
+        .data-value {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 15px 0;
+            min-height: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .data-card.velocidade .data-value {
+            color: #FFD700;
+        }
+
+        .data-card.rpm .data-value {
+            color: #FFD700;
+        }
+
+        .data-card.temperatura .data-value {
+            color: #FFD700;
+        }
+
+        .data-unit {
+            font-size: 0.6em;
+            opacity: 0.8;
+            margin-left: 5px;
+        }
+
+        .last-update {
+            text-align: center;
+            margin-top: 30px;
+            color: white;
+            font-size: 1em;
+            opacity: 0.8;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online {
+            background-color: #FFD700;
+        }
+
+        .status-offline {
+            background-color: #666;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .no-data {
+            color: #aaa;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h3>🏁 Apuama Racing</h3>
+        <a href="dashboard">📊 Dashboard</a>
+        <a href="plotagem">📈 Plotagem</a>
+        <a href="#" onclick="clearDatabase()">🗑️ Limpar Dados</a>
+    </div>
+
+    <div class="content">
+        <div class="header">
+            <h1>📡 Telemetria em Tempo Real</h1>
+            <p>Monitoramento dos dados do veículo</p>
+            <div class="last-update">
+                <span class="status-indicator status-offline" id="statusIndicator"></span>
+                <span id="lastUpdate">Aguardando dados...</span>
+            </div>
+        </div>
+
+        <div class="data-container">
+            <a href="/grafico/velocidade" class="data-card velocidade">
+                <div class="data-icon">🏎️</div>
+                <div class="data-label">Velocidade</div>
+                <div class="data-value" id="velocidadeValue">
+                    <span class="no-data">--</span>
+                    <span class="data-unit">km/h</span>
+                </div>
+            </a>
+
+            <a href="/grafico/rpm" class="data-card rpm">
+                <div class="data-icon">⚙️</div>
+                <div class="data-label">RPM</div>
+                <div class="data-value" id="rpmValue">
+                    <span class="no-data">--</span>
+                    <span class="data-unit">rpm</span>
+                </div>
+            </a>
+
+            <a href="/grafico/temperatura" class="data-card temperatura">
+                <div class="data-icon">🌡️</div>
+                <div class="data-label">Temperatura</div>
+                <div class="data-value" id="temperaturaValue">
+                    <span class="no-data">--</span>
+                    <span class="data-unit">°C</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let lastDataTime = null;
+        let isOnline = false;
+
+        function updateStatus(online) {
+            const indicator = document.getElementById('statusIndicator');
+            const lastUpdate = document.getElementById('lastUpdate');
+            
+            if (online) {
+                indicator.className = 'status-indicator status-online';
+                lastUpdate.textContent = `Última atualização: ${new Date().toLocaleTimeString()}`;
+                isOnline = true;
+            } else {
+                indicator.className = 'status-indicator status-offline';
+                if (!isOnline) {
+                    lastUpdate.textContent = 'Aguardando dados...';
+                } else {
+                    lastUpdate.textContent = 'Conexão perdida';
+                }
+                isOnline = false;
+            }
+        }
+
+        function updateValue(elementId, value, unit = '') {
+            const element = document.getElementById(elementId);
+            if (value !== null && value !== undefined) {
+                element.innerHTML = `${Math.round(value)}<span class="data-unit">${unit}</span>`;
+                element.classList.remove('no-data');
+            } else {
+                element.innerHTML = `<span class="no-data">--</span><span class="data-unit">${unit}</span>`;
+            }
+        }
+
+        function fetchData() {
+            fetch('/api/data')
+            .then(response => response.json())
+            .then(data => {
+                if (data.length > 0) {
+                    // Pega o último registro
+                    const latestData = data[data.length - 1];
+                    
+                    // Atualiza os valores
+                    updateValue('velocidadeValue', latestData[1], 'km/h');
+                    updateValue('rpmValue', latestData[2], 'rpm');
+                    updateValue('temperaturaValue', latestData[3], '°C');
+                    
+                    updateStatus(true);
+                } else {
+                    updateStatus(false);
+                }
+            })
+            .catch(error => {
+                console.error("Erro ao buscar dados:", error);
+                updateStatus(false);
+            });
+        }
+
+        function clearDatabase() {
+            if (confirm('Tem certeza que deseja limpar todos os dados do banco?')) {
+                fetch('/api/clear', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    alert('Banco de dados limpo com sucesso!');
+                    // Reset dos valores
+                    updateValue('velocidadeValue', null, 'km/h');
+                    updateValue('rpmValue', null, 'rpm');
+                    updateValue('temperaturaValue', null, '°C');
+                    updateStatus(false);
+                })
+                .catch(error => {
+                    console.error('Erro ao limpar banco:', error);
+                    alert('Erro ao limpar banco de dados');
+                });
+            }
+        }
+
+        // Atualiza os dados a cada segundo
+        setInterval(fetchData, 1000);
+        
+        // Busca dados imediatamente ao carregar a página
+        fetchData();
+    </script>
+</body>
+</html>

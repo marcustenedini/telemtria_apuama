@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gráfico {{ metrica.title() }} - Telemetria Apuama</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(40, 40, 40, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid #FFD700;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #FFD700;
+            font-size: 2.5em;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .header .metric-icon {
+            font-size: 1.2em;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            background: #FFD700;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            color: #1a1a1a;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .back-button:hover {
+            background: #FFC107;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.4);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 500px;
+            margin: 30px 0;
+            background: #1a1a1a;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid #333;
+        }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: #2c2c2c;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+            border: 1px solid #444;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #ccc;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-unit {
+            font-size: 0.8em;
+            color: #aaa;
+        }
+
+        .velocidade .stat-value { color: #FFD700; }
+        .rpm .stat-value { color: #FFD700; }
+        .temperatura .stat-value { color: #FFD700; }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .control-button {
+            background: #2c2c2c;
+            color: #FFD700;
+            border: 2px solid #FFD700;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .control-button:hover {
+            background: #FFD700;
+            color: #1a1a1a;
+            transform: translateY(-2px);
+        }
+
+        .control-button.active {
+            background: #FFD700;
+            color: #1a1a1a;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online {
+            background-color: #FFD700;
+        }
+
+        .status-offline {
+            background-color: #666;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .last-update {
+            text-align: center;
+            margin-top: 20px;
+            color: #ccc;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <a href="/dashboard" class="back-button">← Voltar</a>
+    
+    <div class="container">
+        <div class="header">
+            <h1>
+                <span class="metric-icon">{{ icon }}</span>
+                Gráfico de {{ metrica.title() }}
+            </h1>
+            <div class="last-update">
+                <span class="status-indicator status-offline" id="statusIndicator"></span>
+                <span id="lastUpdate">Aguardando dados...</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-button active" onclick="setDataCount(10)">10 dados</button>
+            <button class="control-button" onclick="setDataCount(30)">30 dados</button>
+            <button class="control-button" onclick="setDataCount(50)">50 dados</button>
+            <button class="control-button" onclick="setDataCount(100)">100 dados</button>
+            <button class="control-button" onclick="setDataCount(0)">Todos</button>
+            <button class="control-button" onclick="clearChart()">Limpar</button>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="metricChart"></canvas>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card {{ metrica }}">
+                <div class="stat-label">Valor Atual</div>
+                <div class="stat-value" id="currentValue">--</div>
+                <div class="stat-unit">{{ unidade }}</div>
+            </div>
+            <div class="stat-card {{ metrica }}">
+                <div class="stat-label">Máximo</div>
+                <div class="stat-value" id="maxValue">--</div>
+                <div class="stat-unit">{{ unidade }}</div>
+            </div>
+            <div class="stat-card {{ metrica }}">
+                <div class="stat-label">Mínimo</div>
+                <div class="stat-value" id="minValue">--</div>
+                <div class="stat-unit">{{ unidade }}</div>
+            </div>
+            <div class="stat-card {{ metrica }}">
+                <div class="stat-label">Média</div>
+                <div class="stat-value" id="avgValue">--</div>
+                <div class="stat-unit">{{ unidade }}</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart;
+        let currentDataCount = 10; // Quantidade de dados para mostrar (0 = todos)
+        const metrica = '{{ metrica }}';
+        const unidade = '{{ unidade }}';
+        
+        // Configuração do gráfico baseada na métrica
+        const chartConfigs = {
+            velocidade: {
+                color: 'rgba(255, 215, 0, 0.2)',
+                borderColor: '#FFD700',
+                min: 0,
+                max: 200
+            },
+            rpm: {
+                color: 'rgba(255, 215, 0, 0.2)',
+                borderColor: '#FFD700',
+                min: 0,
+                max: 8000
+            },
+            temperatura: {
+                color: 'rgba(255, 215, 0, 0.2)',
+                borderColor: '#FFD700',
+                min: 0,
+                max: 120
+            }
+        };
+
+        function initChart() {
+            const ctx = document.getElementById('metricChart').getContext('2d');
+            const config = chartConfigs[metrica];
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: metrica.charAt(0).toUpperCase() + metrica.slice(1),
+                        data: [],
+                        backgroundColor: 'transparent',
+                        borderColor: config.borderColor,
+                        borderWidth: 3,
+                        fill: false,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointHoverRadius: 8,
+                        pointBackgroundColor: config.borderColor,
+                        pointBorderColor: '#1a1a1a',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: config.min,
+                            max: config.max,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#ccc'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#ccc'
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 500
+                    }
+                }
+            });
+        }
+
+        function setDataCount(count) {
+            console.log('=== MUDANÇA DE QUANTIDADE DE DADOS ===');
+            console.log('Quantidade anterior:', currentDataCount, 'dados');
+            currentDataCount = count;
+            console.log('Nova quantidade:', currentDataCount === 0 ? 'Todos os dados' : currentDataCount + ' dados');
+            
+            // Atualiza botões ativos
+            document.querySelectorAll('.control-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Encontra o botão clicado e marca como ativo
+            const clickedButton = event.target;
+            clickedButton.classList.add('active');
+            console.log('Botão ativado:', clickedButton.textContent);
+            
+            // Força atualização imediata dos dados
+            console.log('Forçando atualização dos dados...');
+            fetchData();
+        }
+
+        function clearChart() {
+            console.log('=== LIMPANDO GRÁFICO ===');
+            chart.data.labels = [];
+            chart.data.datasets[0].data = [];
+            chart.update();
+            updateStats([], []);
+            
+            // Marca o botão limpar como ativo temporariamente
+            document.querySelectorAll('.control-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Depois de 1 segundo, volta para o botão de 10 dados
+            setTimeout(() => {
+                document.querySelectorAll('.control-button').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                // Marca o primeiro botão (10 dados) como ativo
+                document.querySelector('.control-button').classList.add('active');
+                currentDataCount = 10;
+            }, 1000);
+        }
+
+        function updateStats(timestamps, values) {
+            if (values.length === 0) {
+                document.getElementById('currentValue').textContent = '--';
+                document.getElementById('maxValue').textContent = '--';
+                document.getElementById('minValue').textContent = '--';
+                document.getElementById('avgValue').textContent = '--';
+                return;
+            }
+
+            const current = values[values.length - 1];
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+            const avg = values.reduce((a, b) => a + b, 0) / values.length;
+
+            document.getElementById('currentValue').textContent = Math.round(current);
+            document.getElementById('maxValue').textContent = Math.round(max);
+            document.getElementById('minValue').textContent = Math.round(min);
+            document.getElementById('avgValue').textContent = Math.round(avg);
+        }
+
+        function updateStatus(online) {
+            const indicator = document.getElementById('statusIndicator');
+            const lastUpdate = document.getElementById('lastUpdate');
+            
+            if (online) {
+                indicator.className = 'status-indicator status-online';
+                lastUpdate.textContent = `Última atualização: ${new Date().toLocaleTimeString()}`;
+            } else {
+                indicator.className = 'status-indicator status-offline';
+                lastUpdate.textContent = 'Conexão perdida';
+            }
+        }
+
+        function fetchData() {
+            fetch('/api/data')
+            .then(response => response.json())
+            .then(data => {
+                console.log('Dados recebidos:', data.length, 'registros');
+                if (data.length > 0) {
+                    updateStatus(true);
+                    
+                    // Filtra dados pela quantidade selecionada
+                    let dataToShow;
+                    if (currentDataCount === 0) {
+                        // Mostra todos os dados
+                        dataToShow = data;
+                        console.log('Mostrando todos os dados:', data.length, 'registros');
+                    } else {
+                        // Pega os últimos N dados
+                        dataToShow = data.slice(-currentDataCount);
+                        console.log('Mostrando últimos', currentDataCount, 'dados de', data.length, 'registros');
+                    }
+
+                    // Extrai valores baseados na métrica
+                    // Estrutura: [id, velocidade, rpm, temperatura, timestamp]
+                    const metricIndex = metrica === 'velocidade' ? 1 : 
+                                      metrica === 'rpm' ? 2 : 3;
+                    
+                    const labels = dataToShow.map(item => {
+                        const time = new Date(item[4]); // timestamp está em item[4]
+                        return time.toLocaleTimeString();
+                    });
+                    
+                    const values = dataToShow.map(item => item[metricIndex]);
+
+                    console.log('Dados processados:');
+                    console.log('- Labels finais:', labels.length);
+                    console.log('- Values finais:', values.length);
+                    console.log('- Primeiros 3 valores:', values.slice(0, 3));
+                    console.log('- Últimos 3 valores:', values.slice(-3));
+
+                    // Atualiza gráfico
+                    chart.data.labels = labels;
+                    chart.data.datasets[0].data = values;
+                    chart.update();
+
+                    // Atualiza estatísticas
+                    updateStats(labels, values);
+                } else {
+                    console.log('Nenhum dado recebido');
+                    updateStatus(false);
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao buscar dados:', error);
+                updateStatus(false);
+            });
+        }
+
+        // Inicializar
+        initChart();
+        fetchData();
+        setInterval(fetchData, 2000); // Atualiza a cada 2 segundos
+    </script>
+</body>
+</html>
