@@ -3,190 +3,291 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Telemetria em Tempo Real</title>
+    <title>Apuama Racing - Telemetria SNIFFER</title>
     <style>
+        html {
+            overflow: hidden; /* Remove scroll do HTML */
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* Internet Explorer 10+ */
+        }
+
+        html::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #2c2c2c 0%, #1a1a1a 100%);
             margin: 0;
             padding: 0;
-            display: flex;
-            min-height: 100vh;
             color: #fff;
+            display: flex;
+            overflow: hidden; /* Remove scroll do body também */
+            height: 100vh; /* Altura fixa */
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* Internet Explorer 10+ */
+        }
+
+        body::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            width: calc(100% - 250px);
+            overflow-y: auto;
+            height: 100vh;
+            box-sizing: border-box; /* Inclui padding na altura */
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* Internet Explorer 10+ */
+        }
+
+        .main-content::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
         }
 
         .sidebar {
             width: 250px;
-            background-color: #2d2d2d;
-            min-height: 100vh;
+            background: linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            border-right: 2px solid #444;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            overflow-y: auto;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* Internet Explorer 10+ */
+        }
+
+        .sidebar::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+
+        .sidebar-header {
             padding: 20px;
-            box-shadow: 2px 0 15px rgba(0, 0, 0, 0.3);
-            box-sizing: border-box;
-        }
-
-        .sidebar h3 {
-            color: #fff;
-            margin-bottom: 20px;
             text-align: center;
-            font-size: 1.2em;
+            border-bottom: 1px solid #444;
         }
 
-        .sidebar a {
-            color: #fff;
-            text-decoration: none;
+        .sidebar-logo {
+            width: 80px;
+            height: auto;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+        }
+
+        .sidebar-title {
+            color: #FFD700;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .sidebar-nav {
+            padding: 20px 0;
+        }
+
+        .nav-section {
+            margin-bottom: 20px;
+        }
+
+        .nav-section-title {
+            color: #ccc;
+            font-size: 0.9em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0 20px 10px 20px;
+            border-bottom: 1px solid #333;
+            margin-bottom: 10px;
+        }
+
+        .nav-item {
             display: block;
-            padding: 12px 15px;
-            margin-bottom: 8px;
-            border-radius: 8px;
+            color: #ccc;
+            text-decoration: none;
+            padding: 12px 20px;
             transition: all 0.3s ease;
             border-left: 3px solid transparent;
         }
 
-        .sidebar a:hover {
-            background-color: #444;
+        .nav-item:hover {
+            background: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
             border-left: 3px solid #FFD700;
-            transform: translateX(5px);
         }
 
-        .content {
-            flex-grow: 1;
-            padding: 30px;
-            box-sizing: border-box;
+        .nav-item.active {
+            background: rgba(255, 215, 0, 0.2);
+            color: #FFD700;
+            border-left: 3px solid #FFD700;
         }
 
         .header {
             text-align: center;
-            margin-bottom: 40px;
-            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header .logo {
+            width: 180px;
+            height: auto;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+            transition: transform 0.3s ease;
+        }
+
+        .header .logo:hover {
+            transform: scale(1.05);
         }
 
         .header h1 {
+            color: #FFD700;
             font-size: 2.5em;
             margin: 0;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
         }
 
         .header p {
-            font-size: 1.1em;
-            opacity: 0.9;
+            color: #ccc;
+            font-size: 1.2em;
             margin: 10px 0;
         }
 
-        .data-container {
+        .metrics-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 25px;
-            max-width: 1200px;
-            margin: 0 auto;
+            gap: 20px;
+            margin-bottom: 30px;
         }
 
-        .data-card {
-            background: #2c2c2c;
+        .metric-card {
+            background: linear-gradient(145deg, #333 0%, #2a2a2a 100%);
             border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            text-align: center;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            border: 2px solid #FFD700;
-            cursor: pointer;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            border: 1px solid #444;
+            transition: all 0.3s ease;
             position: relative;
-            text-decoration: none;
-            color: #fff;
+            overflow: hidden;
         }
 
-        .data-card:hover {
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+        }
+
+        .metric-card:hover {
             transform: translateY(-5px);
-            box-shadow: 0 15px 40px rgba(255, 215, 0, 0.3);
-            border-color: #FFC107;
+            box-shadow: 0 12px 35px rgba(255, 215, 0, 0.2);
         }
 
-        .data-card.velocidade {
-            border-color: #FFD700;
-        }
-
-        .data-card.rpm {
-            border-color: #FFD700;
-        }
-
-        .data-card.temperatura {
-            border-color: #FFD700;
-        }
-
-        .data-icon {
-            font-size: 3em;
+        .metric-header {
+            display: flex;
+            align-items: center;
             margin-bottom: 15px;
         }
 
-        .data-card.velocidade .data-icon {
-            color: #FFD700;
-        }
-
-        .data-card.rpm .data-icon {
-            color: #FFD700;
-        }
-
-        .data-card.temperatura .data-icon {
-            color: #FFD700;
-        }
-
-        .data-label {
+        .metric-icon {
             font-size: 1.2em;
-            font-weight: 600;
-            margin-bottom: 10px;
-            color: #ccc;
+            font-weight: bold;
+            margin-right: 15px;
+            width: 60px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            color: #FFD700;
         }
 
-        .data-value {
+        .metric-title {
+            flex: 1;
+        }
+
+        .metric-name {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #fff;
+            margin: 0;
+        }
+
+        .metric-unit {
+            font-size: 0.9em;
+            color: #ccc;
+            margin: 5px 0 0 0;
+        }
+
+        .metric-value {
             font-size: 3em;
             font-weight: bold;
+            text-align: center;
             margin: 15px 0;
             min-height: 1.2em;
             display: flex;
             align-items: center;
             justify-content: center;
-        }
-
-        .data-card.velocidade .data-value {
             color: #FFD700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
         }
 
-        .data-card.rpm .data-value {
+        /* Cores específicas por categoria */
+        .metric-card.engine .metric-icon { color: #FF6B6B; }
+        .metric-card.engine .metric-value { color: #FF6B6B; }
+        .metric-card.engine::before { background: linear-gradient(90deg, #FF6B6B, #FF8E8E); }
+
+        .metric-card.pressure .metric-icon { color: #4ECDC4; }
+        .metric-card.pressure .metric-value { color: #4ECDC4; }
+        .metric-card.pressure::before { background: linear-gradient(90deg, #4ECDC4, #26D0CE); }
+
+        .metric-card.temperature .metric-icon { color: #FFE66D; }
+        .metric-card.temperature .metric-value { color: #FFE66D; }
+        .metric-card.temperature::before { background: linear-gradient(90deg, #FFE66D, #FFEB3B); }
+
+        .metric-card.gps .metric-icon { color: #A8E6CF; }
+        .metric-card.gps .metric-value { color: #A8E6CF; }
+        .metric-card.gps::before { background: linear-gradient(90deg, #A8E6CF, #81C784); }
+
+        .section-title {
+            font-size: 1.8em;
             color: #FFD700;
+            margin: 40px 0 20px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #444;
+            display: flex;
+            align-items: center;
         }
 
-        .data-card.temperatura .data-value {
-            color: #FFD700;
+        .status-bar {
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #444;
         }
 
-        .data-unit {
-            font-size: 0.6em;
-            opacity: 0.8;
-            margin-left: 5px;
+        .status-item {
+            display: flex;
+            align-items: center;
+            color: #ccc;
         }
 
-        .last-update {
-            text-align: center;
-            margin-top: 30px;
-            color: white;
-            font-size: 1em;
-            opacity: 0.8;
-        }
-
-        .status-indicator {
-            display: inline-block;
+        .status-dot {
             width: 12px;
             height: 12px;
             border-radius: 50%;
             margin-right: 8px;
+            background: #4CAF50;
             animation: pulse 2s infinite;
-        }
-
-        .status-online {
-            background-color: #FFD700;
-        }
-
-        .status-offline {
-            background-color: #666;
         }
 
         @keyframes pulse {
@@ -195,146 +296,401 @@
             100% { opacity: 1; }
         }
 
-        .no-data {
-            color: #aaa;
-            font-style: italic;
+        .offline .status-dot {
+            background: #f44336;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .metric-value {
+                font-size: 2.5em;
+            }
+            
+            .menu-toggle {
+                display: block;
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                z-index: 1001;
+                background: #FFD700;
+                color: #000;
+                border: none;
+                padding: 10px;
+                border-radius: 5px;
+                cursor: pointer;
+            }
+        }
+
+        .menu-toggle {
+            display: none;
         }
     </style>
 </head>
 <body>
-    <div class="sidebar">
-        <h3>🏁 Apuama Racing</h3>
-        <a href="dashboard">📊 Dashboard</a>
-        <a href="plotagem">📈 Plotagem</a>
-        <a href="#" onclick="clearDatabase()">🗑️ Limpar Dados</a>
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <img src="/static/apuama_logo.png" alt="Apuama Racing" class="sidebar-logo">
+            <h2 class="sidebar-title">Apuama Racing</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <div class="nav-section-title">Dashboard</div>
+                <a href="/dashboard" class="nav-item active">Painel Principal</a>
+                <a href="#" class="nav-item">Análise Avançada</a>
+                <a href="#" class="nav-item">Histórico</a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">Motor CAN</div>
+                <a href="/grafico/tps" class="nav-item">TPS</a>
+                <a href="/grafico/map" class="nav-item">MAP</a>
+                <a href="/grafico/airtemp" class="nav-item">Temp. Ar</a>
+                <a href="/grafico/enginetemp" class="nav-item">Temp. Motor</a>
+                <a href="/grafico/rpm" class="nav-item">RPM</a>
+                <a href="/grafico/gear" class="nav-item">Marcha</a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">Pressões</div>
+                <a href="/grafico/oilpressure" class="nav-item">Óleo</a>
+                <a href="/grafico/fuelpressure" class="nav-item">Combustível</a>
+                <a href="/grafico/waterpressure" class="nav-item">Água</a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">GPS</div>
+                <a href="/grafico/lat" class="nav-item">Latitude</a>
+                <a href="/grafico/lon" class="nav-item">Longitude</a>
+                <a href="/grafico/speed" class="nav-item">Velocidade</a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">Sistema</div>
+                <a href="#" class="nav-item">Configurações</a>
+                <a href="#" class="nav-item">Exportar Dados</a>
+                <a href="#" class="nav-item">Sobre</a>
+            </div>
+        </nav>
+    </div>
+    
+    <div class="main-content">
+        <div class="header">
+            <img src="/static/apuama_logo.png" alt="Apuama Racing Logo" class="logo">
+            <h1>Apuama Racing</h1>
+            <p>Sistema de telemetria</p>
+        </div>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-dot"></div>
+            <span>Sistema Online</span>
+        </div>
+        <div class="status-item">
+            <span id="last-update">Última atualização: --</span>
+        </div>
+        <div class="status-item">
+            <span id="data-count">Registros: --</span>
+        </div>
     </div>
 
-    <div class="content">
-        <div class="header">
-            <h1>📡 Telemetria em Tempo Real</h1>
-            <p>Monitoramento dos dados do veículo</p>
-            <div class="last-update">
-                <span class="status-indicator status-offline" id="statusIndicator"></span>
-                <span id="lastUpdate">Aguardando dados...</span>
+    <!-- Dados CAN Bus -->
+    <div class="section-title">Dados do Motor (CAN Bus)</div>
+    <div class="metrics-grid">
+        <!-- Grupo 1: TPS, MAP, AirTemp, EngineTemp -->
+        <a href="/grafico/tps" class="metric-card engine" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">TPS</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">TPS</h3>
+                    <p class="metric-unit">Throttle Position (%)</p>
+                </div>
             </div>
+            <div class="metric-value" id="tps-value">--</div>
+        </a>
+
+        <a href="/grafico/map" class="metric-card pressure" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">MAP</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">MAP</h3>
+                    <p class="metric-unit">Manifold Absolute Pressure (kPa)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="map-value">--</div>
+        </a>
+
+        <a href="/grafico/airtemp" class="metric-card temperature" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">AIR</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Temp. Ar</h3>
+                    <p class="metric-unit">Air Temperature (°C)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="airtemp-value">--</div>
+        </a>
+
+        <a href="/grafico/enginetemp" class="metric-card temperature" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">ENG</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Temp. Motor</h3>
+                    <p class="metric-unit">Engine Temperature (°C)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="enginetemp-value">--</div>
+        </a>
+
+        <!-- Grupo 2: Oil/Fuel/Water Pressure, Gear -->
+        <a href="/grafico/oilpressure" class="metric-card pressure" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">OIL</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Pressão Óleo</h3>
+                    <p class="metric-unit">Oil Pressure (bar)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="oilpressure-value">--</div>
+        </a>
+
+        <a href="/grafico/fuelpressure" class="metric-card pressure" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">FUEL</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Pressão Combustível</h3>
+                    <p class="metric-unit">Fuel Pressure (bar)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="fuelpressure-value">--</div>
+        </a>
+
+        <a href="/grafico/waterpressure" class="metric-card pressure" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">H2O</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Pressão Água</h3>
+                    <p class="metric-unit">Water Pressure (bar)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="waterpressure-value">--</div>
+        </a>
+
+        <a href="/grafico/gear" class="metric-card engine" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">GEAR</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Marcha</h3>
+                    <p class="metric-unit">Gear</p>
+                </div>
+            </div>
+            <div class="metric-value" id="gear-value">--</div>
+        </a>
+
+        <!-- Grupo 3: ExhaustO2, RPM, OilTemp, PitLimit -->
+        <a href="/grafico/exhausto2" class="metric-card engine" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">O2</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">O2 Escape</h3>
+                    <p class="metric-unit">Exhaust O2 (%)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="exhausto2-value">--</div>
+        </a>
+
+        <a href="/grafico/rpm" class="metric-card engine" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">RPM</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">RPM</h3>
+                    <p class="metric-unit">Rotações por Minuto</p>
+                </div>
+            </div>
+            <div class="metric-value" id="rpm-value">--</div>
+        </a>
+
+        <a href="/grafico/oiltemp" class="metric-card temperature" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">TEMP</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Temp. Óleo</h3>
+                    <p class="metric-unit">Oil Temperature (°C)</p>
+                </div>
+            </div>
+            <div class="metric-value" id="oiltemp-value">--</div>
+        </a>
+
+        <div class="metric-card engine">
+            <div class="metric-header">
+                <div class="metric-icon">PIT</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Pit Limit</h3>
+                    <p class="metric-unit">Ativo/Inativo</p>
+                </div>
+            </div>
+            <div class="metric-value" id="pitlimit-value">--</div>
         </div>
+    </div>
 
-        <div class="data-container">
-            <a href="/grafico/velocidade" class="data-card velocidade">
-                <div class="data-icon">🏎️</div>
-                <div class="data-label">Velocidade</div>
-                <div class="data-value" id="velocidadeValue">
-                    <span class="no-data">--</span>
-                    <span class="data-unit">km/h</span>
+    <!-- Dados GPS -->
+    <div class="section-title">Dados GPS</div>
+    <div class="metrics-grid">
+        <a href="/grafico/lat" class="metric-card gps" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">LAT</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Latitude</h3>
+                    <p class="metric-unit">Coordenadas GPS</p>
                 </div>
-            </a>
+            </div>
+            <div class="metric-value" id="lat-value">--</div>
+        </a>
 
-            <a href="/grafico/rpm" class="data-card rpm">
-                <div class="data-icon">⚙️</div>
-                <div class="data-label">RPM</div>
-                <div class="data-value" id="rpmValue">
-                    <span class="no-data">--</span>
-                    <span class="data-unit">rpm</span>
+        <a href="/grafico/lon" class="metric-card gps" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">LON</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Longitude</h3>
+                    <p class="metric-unit">Coordenadas GPS</p>
                 </div>
-            </a>
+            </div>
+            <div class="metric-value" id="lon-value">--</div>
+        </a>
 
-            <a href="/grafico/temperatura" class="data-card temperatura">
-                <div class="data-icon">🌡️</div>
-                <div class="data-label">Temperatura</div>
-                <div class="data-value" id="temperaturaValue">
-                    <span class="no-data">--</span>
-                    <span class="data-unit">°C</span>
+        <a href="/grafico/speed" class="metric-card gps" style="text-decoration: none; color: inherit;">
+            <div class="metric-header">
+                <div class="metric-icon">SPD</div>
+                <div class="metric-title">
+                    <h3 class="metric-name">Velocidade</h3>
+                    <p class="metric-unit">Speed (km/h)</p>
                 </div>
-            </a>
-        </div>
+            </div>
+            <div class="metric-value" id="speed-value">--</div>
+        </a>
     </div>
 
     <script>
-        let lastDataTime = null;
-        let isOnline = false;
+        let lastUpdateTime = null;
+        let dataCount = 0;
 
-        function updateStatus(online) {
-            const indicator = document.getElementById('statusIndicator');
-            const lastUpdate = document.getElementById('lastUpdate');
-            
-            if (online) {
-                indicator.className = 'status-indicator status-online';
-                lastUpdate.textContent = `Última atualização: ${new Date().toLocaleTimeString()}`;
-                isOnline = true;
-            } else {
-                indicator.className = 'status-indicator status-offline';
-                if (!isOnline) {
-                    lastUpdate.textContent = 'Aguardando dados...';
-                } else {
-                    lastUpdate.textContent = 'Conexão perdida';
-                }
-                isOnline = false;
-            }
-        }
-
-        function updateValue(elementId, value, unit = '') {
-            const element = document.getElementById(elementId);
-            if (value !== null && value !== undefined) {
-                element.innerHTML = `${Math.round(value)}<span class="data-unit">${unit}</span>`;
-                element.classList.remove('no-data');
-            } else {
-                element.innerHTML = `<span class="no-data">--</span><span class="data-unit">${unit}</span>`;
-            }
-        }
-
-        function fetchData() {
-            fetch('/api/data')
-            .then(response => response.json())
-            .then(data => {
-                if (data.length > 0) {
-                    // Pega o último registro
-                    const latestData = data[data.length - 1];
+        // Atualizar dados CAN
+        async function updateCanData() {
+            try {
+                const response = await fetch('/api/can_data_consolidated?_=' + Date.now());
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('🔥 Dados CAN recebidos:', data, 'Tipo:', typeof data); // Debug melhorado
                     
-                    // Atualiza os valores
-                    updateValue('velocidadeValue', latestData[1], 'km/h');
-                    updateValue('rpmValue', latestData[2], 'rpm');
-                    updateValue('temperaturaValue', latestData[3], '°C');
-                    
-                    updateStatus(true);
-                } else {
-                    updateStatus(false);
-                }
-            })
-            .catch(error => {
-                console.error("Erro ao buscar dados:", error);
-                updateStatus(false);
-            });
-        }
-
-        function clearDatabase() {
-            if (confirm('Tem certeza que deseja limpar todos os dados do banco?')) {
-                fetch('/api/clear', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
+                    // Verificar se data é array ou objeto
+                    let canData = data;
+                    if (Array.isArray(data) && data.length > 0) {
+                        canData = data[0]; // Pegar primeiro elemento se for array
+                        console.log('📋 Dados eram array, usando primeiro elemento:', canData);
                     }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    alert('Banco de dados limpo com sucesso!');
-                    // Reset dos valores
-                    updateValue('velocidadeValue', null, 'km/h');
-                    updateValue('rpmValue', null, 'rpm');
-                    updateValue('temperaturaValue', null, '°C');
-                    updateStatus(false);
-                })
-                .catch(error => {
-                    console.error('Erro ao limpar banco:', error);
-                    alert('Erro ao limpar banco de dados');
-                });
+                    
+                    if (canData && Object.keys(canData).length > 0) {
+                        // Atualizar valores CAN
+                        document.getElementById('tps-value').textContent = canData.tps || '--';
+                        document.getElementById('map-value').textContent = canData.map_pressure || '--';
+                        document.getElementById('airtemp-value').textContent = canData.air_temp || '--';
+                        document.getElementById('enginetemp-value').textContent = canData.engine_temp || '--';
+                        document.getElementById('oilpressure-value').textContent = canData.oil_pressure || '--';
+                        document.getElementById('fuelpressure-value').textContent = canData.fuel_pressure || '--';
+                        document.getElementById('waterpressure-value').textContent = canData.water_pressure || '--';
+                        document.getElementById('gear-value').textContent = canData.gear || '--';
+                        document.getElementById('exhausto2-value').textContent = canData.exhaust_o2 || '--';
+                        document.getElementById('rpm-value').textContent = canData.rpm || '--';
+                        document.getElementById('oiltemp-value').textContent = canData.oil_temp || '--';
+                        document.getElementById('pitlimit-value').textContent = canData.pit_limit ? 'ATIVO' : 'INATIVO';
+                        
+                        console.log('✅ Dashboard CAN atualizado com sucesso!');
+                        lastUpdateTime = new Date();
+                        dataCount++;
+                    } else {
+                        console.log('❌ Dados CAN vazios ou inválidos');
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao buscar dados CAN:', error);
             }
         }
 
-        // Atualiza os dados a cada segundo
-        setInterval(fetchData, 1000);
-        
-        // Busca dados imediatamente ao carregar a página
-        fetchData();
+        // Atualizar dados GPS
+        async function updateGpsData() {
+            try {
+                const response = await fetch('/api/gps_data');
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Dados GPS recebidos:', data); // Debug
+                    
+                    if (data.length > 0) {
+                        const latest = data[data.length - 1];
+                        
+                        // Atualizar valores GPS
+                        document.getElementById('lat-value').textContent = latest.latitude ? latest.latitude.toFixed(6) : '--';
+                        document.getElementById('lon-value').textContent = latest.longitude ? latest.longitude.toFixed(6) : '--';
+                        document.getElementById('speed-value').textContent = latest.speed || '--';
+                        
+                        lastUpdateTime = new Date();
+                        dataCount++;
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao buscar dados GPS:', error);
+            }
+        }
+
+        // Atualizar status
+        function updateStatus() {
+            if (lastUpdateTime) {
+                document.getElementById('last-update').textContent = 
+                    `Última atualização: ${lastUpdateTime.toLocaleTimeString()}`;
+            }
+            document.getElementById('data-count').textContent = `Registros: ${dataCount}`;
+        }
+
+        // Função principal de atualização
+        async function updateData() {
+            await Promise.all([updateCanData(), updateGpsData()]);
+            updateStatus();
+        }
+
+        // Inicializar dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            updateData();
+            setInterval(updateData, 2000); // Atualizar a cada 2 segundos
+        });
+
+        // Função para toggle da sidebar no mobile
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('open');
+        }
     </script>
+    </div> <!-- Fechar main-content -->
 </body>
 </html>

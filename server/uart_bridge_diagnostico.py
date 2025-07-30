@@ -129,11 +129,27 @@ class UARTBridgeAdvanced:
         """Envia dados para o servidor Flask"""
         try:
             headers = {'Content-Type': 'application/json'}
-            response = requests.post(self.server_url, json=data, headers=headers, timeout=5)
+            
+            # Remove o campo 'type' antes de enviar
+            send_data = data.copy()
+            if 'type' in send_data:
+                del send_data['type']
+            
+            response = requests.post(self.server_url, json=send_data, headers=headers, timeout=5)
             
             if response.status_code == 200:
                 self.stats['server_success'] += 1
-                print(f"✅ Dados enviados: V={data.get('velocidade')}km/h, RPM={data.get('rpm')}, T={data.get('temperatura')}°C")
+                
+                # Log específico por tipo de dados
+                if data.get('type') == 'gps':
+                    print(f"✅ GPS enviado: Lat={send_data.get('Lat'):.6f}, Lon={send_data.get('Lon'):.6f}, Speed={send_data.get('Speed'):.2f}")
+                elif data.get('type') == 'can':
+                    fields = [f"{k}={v}" for k, v in send_data.items() if k != 'type']
+                    print(f"✅ CAN enviado: {', '.join(fields[:3])}{'...' if len(fields) > 3 else ''}")
+                elif data.get('type') == 'legacy':
+                    print(f"✅ Legacy enviado: V={send_data.get('velocidade')}km/h, RPM={send_data.get('rpm')}, T={send_data.get('temperatura')}°C")
+                else:
+                    print(f"✅ Dados enviados: {send_data}")
                 return True
             else:
                 self.stats['server_errors'] += 1
@@ -150,7 +166,7 @@ class UARTBridgeAdvanced:
             return False
     
     def parse_json_data(self, raw_data):
-        """Converte string JSON em dicionário com validação aprimorada"""
+        """Converte string JSON em dicionário com suporte aos JSONs do SNIFFER"""
         try:
             # Limpa a string JSON
             json_str = raw_data.strip()
@@ -158,43 +174,190 @@ class UARTBridgeAdvanced:
             # Tenta fazer parse
             data = json.loads(json_str)
             
-            # Valida se contém os campos esperados
-            required_fields = ['velocidade', 'rpm', 'temperatura']
-            for field in required_fields:
-                if field not in data:
-                    print(f"⚠️ Campo '{field}' não encontrado nos dados: {json_str}")
-                    return None
-            
-            # Valida tipos de dados
-            try:
-                velocidade = float(data['velocidade'])
-                rpm = float(data['rpm'])
-                temperatura = float(data['temperatura'])
-                
-                # Valida faixas realísticas
-                if not (0 <= velocidade <= 300):
-                    print(f"⚠️ Velocidade fora da faixa válida: {velocidade}")
-                if not (0 <= rpm <= 10000):
-                    print(f"⚠️ RPM fora da faixa válida: {rpm}")
-                if not (-50 <= temperatura <= 200):
-                    print(f"⚠️ Temperatura fora da faixa válida: {temperatura}")
-                
-                self.stats['valid_json'] += 1
-                return {'velocidade': velocidade, 'rpm': rpm, 'temperatura': temperatura}
-                
-            except ValueError as e:
-                print(f"❌ Erro na conversão de tipos: {e}")
+            # Detecta tipo de JSON e valida campos
+            if self.is_gps_json(data):
+                return self.validate_gps_data(data, json_str)
+            elif self.is_can_json(data):
+                return self.validate_can_data(data, json_str)
+            elif self.is_legacy_json(data):
+                return self.validate_legacy_data(data, json_str)
+            else:
+                print(f"⚠️ Tipo de JSON não reconhecido: {json_str}")
+                self.stats['invalid_json'] += 1
                 return None
-            
+                
         except json.JSONDecodeError as e:
             self.stats['invalid_json'] += 1
             print(f"❌ Erro JSON: {e}")
             print(f"   String problemática: '{raw_data}'")
             print(f"   Tamanho: {len(raw_data)} chars")
-            print(f"   Bytes: {[hex(ord(c)) for c in raw_data[:20]]}")  # Mostra primeiros 20 chars em hex
+            print(f"   Bytes: {[hex(ord(c)) for c in raw_data[:20]]}")
             return None
         except Exception as e:
             print(f"❌ Erro inesperado no parse: {e}")
+            return None
+    
+    def is_gps_json(self, data):
+        """Verifica se é um JSON GPS do SNIFFER"""
+        gps_fields = ['Lat', 'Lon', 'Speed']
+        return all(field in data for field in gps_fields)
+    
+    def is_can_json(self, data):
+        """Verifica se é um JSON CAN do SNIFFER"""
+        can_fields = [
+            # CAN1 fields
+            ['TPS', 'MAP', 'AirTemp', 'EngineTemp'],
+            # CAN2 fields (nomes reduzidos)
+            ['OP', 'FP', 'WP', 'G'],
+            # CAN3 fields
+            ['ExhaustO2', 'RPM', 'OilTemp', 'PitLimit']
+        ]
+        
+        # Verifica se os dados correspondem a algum dos conjuntos CAN
+        for field_set in can_fields:
+            if all(field in data for field in field_set):
+                return True
+        return False
+    
+    def is_legacy_json(self, data):
+        """Verifica se é um JSON legacy"""
+        legacy_fields = ['velocidade', 'rpm', 'temperatura']
+        return all(field in data for field in legacy_fields)
+    
+    def validate_gps_data(self, data, json_str):
+        """Valida dados GPS"""
+        try:
+            lat = float(data['Lat'])
+            lon = float(data['Lon'])
+            speed = float(data['Speed'])
+            
+            # Valida faixas realísticas para GPS
+            if not (-90 <= lat <= 90):
+                print(f"⚠️ Latitude fora da faixa válida: {lat}")
+            if not (-180 <= lon <= 180):
+                print(f"⚠️ Longitude fora da faixa válida: {lon}")
+            if not (0 <= speed <= 500):
+                print(f"⚠️ Velocidade GPS fora da faixa válida: {speed}")
+            
+            self.stats['valid_json'] += 1
+            print(f"📍 GPS recebido: Lat={lat:.6f}, Lon={lon:.6f}, Speed={speed:.2f}")
+            return {'type': 'gps', 'Lat': lat, 'Lon': lon, 'Speed': speed}
+            
+        except ValueError as e:
+            print(f"❌ Erro na conversão GPS: {e}")
+            return None
+    
+    def validate_can_data(self, data, json_str):
+        """Valida dados CAN"""
+        try:
+            validated_data = {'type': 'can'}
+            
+            # Valida campos CAN1
+            if 'TPS' in data:
+                tps = float(data['TPS'])
+                if not (0 <= tps <= 100):
+                    print(f"⚠️ TPS fora da faixa válida: {tps}")
+                validated_data['TPS'] = tps
+                
+            if 'MAP' in data:
+                map_val = float(data['MAP'])
+                if not (0 <= map_val <= 5):
+                    print(f"⚠️ MAP fora da faixa válida: {map_val}")
+                validated_data['MAP'] = map_val
+                
+            if 'AirTemp' in data:
+                air_temp = float(data['AirTemp'])
+                if not (-50 <= air_temp <= 100):
+                    print(f"⚠️ AirTemp fora da faixa válida: {air_temp}")
+                validated_data['AirTemp'] = air_temp
+                
+            if 'EngineTemp' in data:
+                engine_temp = float(data['EngineTemp'])
+                if not (0 <= engine_temp <= 150):
+                    print(f"⚠️ EngineTemp fora da faixa válida: {engine_temp}")
+                validated_data['EngineTemp'] = engine_temp
+            
+            # Valida campos CAN2 (suporte aos dois formatos)
+            if 'OilPressure' in data:
+                oil_pressure = float(data['OilPressure'])
+                validated_data['OilPressure'] = oil_pressure
+            elif 'OP' in data:
+                oil_pressure = float(data['OP'])
+                validated_data['OilPressure'] = oil_pressure
+                
+            if 'FuelPressure' in data:
+                fuel_pressure = float(data['FuelPressure'])
+                validated_data['FuelPressure'] = fuel_pressure
+            elif 'FP' in data:
+                fuel_pressure = float(data['FP'])
+                validated_data['FuelPressure'] = fuel_pressure
+                
+            if 'WaterPressure' in data:
+                water_pressure = float(data['WaterPressure'])
+                validated_data['WaterPressure'] = water_pressure
+            elif 'WP' in data:
+                water_pressure = float(data['WP'])
+                validated_data['WaterPressure'] = water_pressure
+                
+            if 'Gear' in data:
+                gear = int(data['Gear'])
+                if not (0 <= gear <= 7):
+                    print(f"⚠️ Gear fora da faixa válida: {gear}")
+                validated_data['Gear'] = gear
+            elif 'G' in data:
+                gear = int(data['G'])
+                if not (0 <= gear <= 7):
+                    print(f"⚠️ Gear fora da faixa válida: {gear}")
+                validated_data['Gear'] = gear
+            
+            # Valida campos CAN3
+            if 'ExhaustO2' in data:
+                exhaust_o2 = float(data['ExhaustO2'])
+                validated_data['ExhaustO2'] = exhaust_o2
+                
+            if 'RPM' in data:
+                rpm = int(data['RPM'])
+                if not (0 <= rpm <= 10000):
+                    print(f"⚠️ RPM fora da faixa válida: {rpm}")
+                validated_data['RPM'] = rpm
+                
+            if 'OilTemp' in data:
+                oil_temp = float(data['OilTemp'])
+                validated_data['OilTemp'] = oil_temp
+                
+            if 'PitLimit' in data:
+                pit_limit = int(data['PitLimit'])
+                validated_data['PitLimit'] = pit_limit
+            
+            self.stats['valid_json'] += 1
+            print(f"🏎️ CAN recebido: {len(validated_data)-1} campos")
+            return validated_data
+            
+        except ValueError as e:
+            print(f"❌ Erro na conversão CAN: {e}")
+            return None
+    
+    def validate_legacy_data(self, data, json_str):
+        """Valida dados legacy"""
+        try:
+            velocidade = float(data['velocidade'])
+            rpm = float(data['rpm'])
+            temperatura = float(data['temperatura'])
+            
+            # Valida faixas realísticas
+            if not (0 <= velocidade <= 300):
+                print(f"⚠️ Velocidade fora da faixa válida: {velocidade}")
+            if not (0 <= rpm <= 10000):
+                print(f"⚠️ RPM fora da faixa válida: {rpm}")
+            if not (-50 <= temperatura <= 200):
+                print(f"⚠️ Temperatura fora da faixa válida: {temperatura}")
+            
+            self.stats['valid_json'] += 1
+            print(f"📊 Legacy recebido: V={velocidade}, RPM={rpm}, T={temperatura}")
+            return {'type': 'legacy', 'velocidade': velocidade, 'rpm': rpm, 'temperatura': temperatura}
+            
+        except ValueError as e:
+            print(f"❌ Erro na conversão legacy: {e}")
             return None
     
     def print_statistics(self):
@@ -317,7 +480,7 @@ def main():
     
     # Configurações
     port = 'COM12'
-    baudrate = 9600  # REDUZIDO para coincidir com ESP32
+    baudrate = 115200  # CORRIGIDO para coincidir com ESP32
     server_url = 'http://127.0.0.1:5000/api/data'
     
     # Cria e inicia a bridge

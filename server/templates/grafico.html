@@ -244,31 +244,165 @@
         const metrica = '{{ metrica }}';
         const unidade = '{{ unidade }}';
         
-        // Configuração do gráfico baseada na métrica
-        const chartConfigs = {
-            velocidade: {
-                color: 'rgba(255, 215, 0, 0.2)',
-                borderColor: '#FFD700',
-                min: 0,
-                max: 200
+        // Configuração das métricas SNIFFER
+        const metricConfigs = {
+            // Dados CAN Bus
+            'tps': { 
+                color: 'rgba(255, 107, 107, 0.2)', 
+                borderColor: '#FF6B6B', 
+                min: 0, 
+                max: 100, 
+                source: 'can',
+                field: 'TPS',
+                unit: '%'
             },
-            rpm: {
-                color: 'rgba(255, 215, 0, 0.2)',
-                borderColor: '#FFD700',
-                min: 0,
-                max: 8000
+            'map': { 
+                color: 'rgba(78, 205, 196, 0.2)', 
+                borderColor: '#4ECDC4', 
+                min: 0, 
+                max: 300, 
+                source: 'can',
+                field: 'MAP',
+                unit: 'kPa'
             },
-            temperatura: {
-                color: 'rgba(255, 215, 0, 0.2)',
-                borderColor: '#FFD700',
-                min: 0,
-                max: 120
+            'airtemp': { 
+                color: 'rgba(255, 230, 109, 0.2)', 
+                borderColor: '#FFE66D', 
+                min: -20, 
+                max: 60, 
+                source: 'can',
+                field: 'AirTemp',
+                unit: '°C'
+            },
+            'enginetemp': { 
+                color: 'rgba(255, 230, 109, 0.2)', 
+                borderColor: '#FFE66D', 
+                min: 0, 
+                max: 120, 
+                source: 'can',
+                field: 'EngineTemp',
+                unit: '°C'
+            },
+            'oilpressure': { 
+                color: 'rgba(78, 205, 196, 0.2)', 
+                borderColor: '#4ECDC4', 
+                min: 0, 
+                max: 10, 
+                source: 'can',
+                field: 'OilPressure',
+                unit: 'bar'
+            },
+            'fuelpressure': { 
+                color: 'rgba(78, 205, 196, 0.2)', 
+                borderColor: '#4ECDC4', 
+                min: 0, 
+                max: 8, 
+                source: 'can',
+                field: 'FuelPressure',
+                unit: 'bar'
+            },
+            'waterpressure': { 
+                color: 'rgba(78, 205, 196, 0.2)', 
+                borderColor: '#4ECDC4', 
+                min: 0, 
+                max: 5, 
+                source: 'can',
+                field: 'WaterPressure',
+                unit: 'bar'
+            },
+            'gear': { 
+                color: 'rgba(255, 107, 107, 0.2)', 
+                borderColor: '#FF6B6B', 
+                min: 0, 
+                max: 6, 
+                source: 'can',
+                field: 'Gear',
+                unit: ''
+            },
+            'exhausto2': { 
+                color: 'rgba(255, 107, 107, 0.2)', 
+                borderColor: '#FF6B6B', 
+                min: 0, 
+                max: 25, 
+                source: 'can',
+                field: 'ExhaustO2',
+                unit: '%'
+            },
+            'rpm': { 
+                color: 'rgba(255, 107, 107, 0.2)', 
+                borderColor: '#FF6B6B', 
+                min: 0, 
+                max: 8000, 
+                source: 'can',
+                field: 'RPM',
+                unit: 'rpm'
+            },
+            'oiltemp': { 
+                color: 'rgba(255, 230, 109, 0.2)', 
+                borderColor: '#FFE66D', 
+                min: 0, 
+                max: 150, 
+                source: 'can',
+                field: 'OilTemp',
+                unit: '°C'
+            },
+            // Dados GPS
+            'lat': { 
+                color: 'rgba(168, 230, 207, 0.2)', 
+                borderColor: '#A8E6CF', 
+                min: -90, 
+                max: 90, 
+                source: 'gps',
+                field: 'Lat',
+                unit: '°'
+            },
+            'lon': { 
+                color: 'rgba(168, 230, 207, 0.2)', 
+                borderColor: '#A8E6CF', 
+                min: -180, 
+                max: 180, 
+                source: 'gps',
+                field: 'Lon',
+                unit: '°'
+            },
+            'speed': { 
+                color: 'rgba(168, 230, 207, 0.2)', 
+                borderColor: '#A8E6CF', 
+                min: 0, 
+                max: 200, 
+                source: 'gps',
+                field: 'Speed',
+                unit: 'km/h'
+            },
+            // Compatibilidade com dados legados
+            'velocidade': { 
+                color: 'rgba(255, 215, 0, 0.2)', 
+                borderColor: '#FFD700', 
+                min: 0, 
+                max: 200, 
+                source: 'legacy',
+                field: 1,
+                unit: 'km/h'
+            },
+            'temperatura': { 
+                color: 'rgba(255, 215, 0, 0.2)', 
+                borderColor: '#FFD700', 
+                min: 0, 
+                max: 120, 
+                source: 'legacy',
+                field: 3,
+                unit: '°C'
             }
         };
 
         function initChart() {
             const ctx = document.getElementById('metricChart').getContext('2d');
-            const config = chartConfigs[metrica];
+            const config = metricConfigs[metrica];
+            
+            if (!config) {
+                console.error('Métrica não encontrada:', metrica);
+                return;
+            }
             
             chart = new Chart(ctx, {
                 type: 'line',
@@ -277,7 +411,7 @@
                     datasets: [{
                         label: metrica.charAt(0).toUpperCase() + metrica.slice(1),
                         data: [],
-                        backgroundColor: 'transparent',
+                        backgroundColor: config.color,
                         borderColor: config.borderColor,
                         borderWidth: 3,
                         fill: false,
@@ -299,7 +433,7 @@
                     },
                     scales: {
                         y: {
-                            beginAtZero: true,
+                            beginAtZero: config.min === 0,
                             min: config.min,
                             max: config.max,
                             grid: {
@@ -384,10 +518,13 @@
             const min = Math.min(...values);
             const avg = values.reduce((a, b) => a + b, 0) / values.length;
 
-            document.getElementById('currentValue').textContent = Math.round(current);
-            document.getElementById('maxValue').textContent = Math.round(max);
-            document.getElementById('minValue').textContent = Math.round(min);
-            document.getElementById('avgValue').textContent = Math.round(avg);
+            const config = metricConfigs[metrica];
+            const precision = (config && (config.field === 'Lat' || config.field === 'Lon')) ? 6 : 2;
+
+            document.getElementById('currentValue').textContent = current.toFixed(precision);
+            document.getElementById('maxValue').textContent = max.toFixed(precision);
+            document.getElementById('minValue').textContent = min.toFixed(precision);
+            document.getElementById('avgValue').textContent = avg.toFixed(precision);
         }
 
         function updateStatus(online) {
@@ -404,57 +541,97 @@
         }
 
         function fetchData() {
-            fetch('/api/data')
+            const config = metricConfigs[metrica];
+            if (!config) {
+                console.error('Configuração não encontrada para métrica:', metrica);
+                return;
+            }
+
+            let apiUrl;
+            if (config.source === 'can') {
+                apiUrl = '/api/can_data';
+            } else if (config.source === 'gps') {
+                apiUrl = '/api/gps_data';
+            } else if (config.source === 'legacy') {
+                apiUrl = '/api/data';
+            } else {
+                console.error('Fonte de dados desconhecida:', config.source);
+                return;
+            }
+
+            fetch(apiUrl)
             .then(response => response.json())
             .then(data => {
-                console.log('Dados recebidos:', data.length, 'registros');
+                console.log('Dados recebidos:', data.length, 'registros para', metrica);
                 if (data.length > 0) {
                     updateStatus(true);
                     
                     // Filtra dados pela quantidade selecionada
                     let dataToShow;
                     if (currentDataCount === 0) {
-                        // Mostra todos os dados
                         dataToShow = data;
                         console.log('Mostrando todos os dados:', data.length, 'registros');
                     } else {
-                        // Pega os últimos N dados
                         dataToShow = data.slice(-currentDataCount);
                         console.log('Mostrando últimos', currentDataCount, 'dados de', data.length, 'registros');
                     }
 
-                    // Extrai valores baseados na métrica
-                    // Estrutura: [id, velocidade, rpm, temperatura, timestamp]
-                    const metricIndex = metrica === 'velocidade' ? 1 : 
-                                      metrica === 'rpm' ? 2 : 3;
-                    
-                    const labels = dataToShow.map(item => {
-                        const time = new Date(item[4]); // timestamp está em item[4]
-                        return time.toLocaleTimeString();
-                    });
-                    
-                    const values = dataToShow.map(item => item[metricIndex]);
+                    // Extrai valores baseados na fonte e campo
+                    let labels = [];
+                    let values = [];
 
-                    console.log('Dados processados:');
-                    console.log('- Labels finais:', labels.length);
-                    console.log('- Values finais:', values.length);
-                    console.log('- Primeiros 3 valores:', values.slice(0, 3));
-                    console.log('- Últimos 3 valores:', values.slice(-3));
+                    if (config.source === 'legacy') {
+                        // Dados legados: [id, velocidade, rpm, temperatura, timestamp]
+                        labels = dataToShow.map(item => {
+                            const time = new Date(item[4]);
+                            return time.toLocaleTimeString();
+                        });
+                        values = dataToShow.map(item => item[config.field]);
+                    } else {
+                        // Dados SNIFFER: objetos JSON com timestamp
+                        labels = dataToShow.map(item => {
+                            const time = new Date(item.timestamp);
+                            return time.toLocaleTimeString();
+                        });
+                        values = dataToShow
+                            .map(item => item[config.field])
+                            .filter(value => value !== null && value !== undefined);
+                    }
 
-                    // Atualiza gráfico
-                    chart.data.labels = labels;
-                    chart.data.datasets[0].data = values;
-                    chart.update();
+                    // Remove valores nulos/indefinidos para não afetar o gráfico
+                    const validData = [];
+                    const validLabels = [];
+                    for (let i = 0; i < values.length; i++) {
+                        if (values[i] !== null && values[i] !== undefined && !isNaN(values[i])) {
+                            validData.push(parseFloat(values[i]));
+                            validLabels.push(labels[i]);
+                        }
+                    }
 
-                    // Atualiza estatísticas
-                    updateStats(labels, values);
+                    console.log('Dados processados para', metrica + ':');
+                    console.log('- Labels válidos:', validLabels.length);
+                    console.log('- Values válidos:', validData.length);
+                    if (validData.length > 0) {
+                        console.log('- Primeiros 3 valores:', validData.slice(0, 3));
+                        console.log('- Últimos 3 valores:', validData.slice(-3));
+                    }
+
+                    // Atualiza gráfico apenas se há dados válidos
+                    if (validData.length > 0) {
+                        chart.data.labels = validLabels;
+                        chart.data.datasets[0].data = validData;
+                        chart.update();
+                        updateStats(validLabels, validData);
+                    } else {
+                        console.log('Nenhum dado válido encontrado para', metrica);
+                    }
                 } else {
-                    console.log('Nenhum dado recebido');
+                    console.log('Nenhum dado recebido para', metrica);
                     updateStatus(false);
                 }
             })
             .catch(error => {
-                console.error('Erro ao buscar dados:', error);
+                console.error('Erro ao buscar dados para', metrica + ':', error);
                 updateStatus(false);
             });
         }
